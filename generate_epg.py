@@ -173,7 +173,7 @@ def main():
     tmp_out.write_bytes(xml_bytes)
     os.replace(tmp_out, out_path)
 
-    gz_path = Path(str(out_path) + ".gz")
+    gz_path = out_path.with_suffix(".gz")
     tmp_gz = Path(str(gz_path) + ".tmp")
     tmp_gz.write_bytes(gz_bytes)
     os.replace(tmp_gz, gz_path)

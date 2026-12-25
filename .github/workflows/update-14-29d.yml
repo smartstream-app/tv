@@ -1,4 +1,4 @@
-name: Update EPG 14-29 dage (guide_14_29d)
+name: Update EPG 14-29 dage (14.gz)
 
 on:
   schedule:
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-publish-14-29d:
+  build-and-publish-14d:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -54,21 +54,21 @@ jobs:
             cp -a site_prev/. site/
             rm -rf site_prev
           fi
-          rm -f site/guide.xml site/tva.xml site/status_guide.json site/status_tva.json
+          rm -f site/guide*.xml* site/tva.xml* site/status_*.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate guide_14_29d.xml and guide_14_29d.xml.gz
+      - name: Generate 14.xml and 14.gz
         run: |
           python generate_epg.py \
             --mode 14_29d \
-            --output site/guide_14_29d.xml \
+            --output site/14.xml \
             --cache-dir .epg_cache_14_29d \
             --report-json health_report.json \
             --report-md health_report.md \
             --workers 3 \
             --limit-channels "${{ inputs.limit_channels || '0' }}"
-          cp health_report.json site/status_14_29d.json
+          cp health_report.json site/s14.json
           touch site/.nojekyll
           cat health_report.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -85,11 +85,11 @@ jobs:
           <!doctype html>
           <html lang="da"><head><meta charset="utf-8"><title>XMLTV DK Feeds</title></head>
           <body>
-            <h1>XMLTV DK (3-delt EPG)</h1>
+            <h1>XMLTV DK</h1>
             <ul>
-              <li><strong>1–2 dage (1 kanal, opdateres 2x dagligt):</strong> <a href="guide_1_2d.xml.gz">guide_1_2d.xml.gz</a> · <a href="guide_1_2d.xml">guide_1_2d.xml</a> · <a href="status_1_2d.json">status</a></li>
-              <li><strong>6–7 dage (11 kanaler, opdateres hver 2. dag):</strong> <a href="guide_6_7d.xml.gz">guide_6_7d.xml.gz</a> · <a href="guide_6_7d.xml">guide_6_7d.xml</a> · <a href="status_6_7d.json">status</a></li>
-              <li><strong>14–29 dage (79 kanaler, opdateres 2x ugentligt):</strong> <a href="guide_14_29d.xml.gz">guide_14_29d.xml.gz</a> · <a href="guide_14_29d.xml">guide_14_29d.xml</a> · <a href="status_14_29d.json">status</a></li>
+              <li><strong>1–2 dage (1 kanal):</strong> <a href="1.gz">1.gz</a> · <a href="1.xml">1.xml</a> · <a href="s1.json">status</a></li>
+              <li><strong>6–7 dage (11 kanaler):</strong> <a href="7.gz">7.gz</a> · <a href="7.xml">7.xml</a> · <a href="s7.json">status</a></li>
+              <li><strong>14–29 dage (79 kanaler):</strong> <a href="14.gz">14.gz</a> · <a href="14.xml">14.xml</a> · <a href="s14.json">status</a></li>
             </ul>
           </body></html>
           EOF
@@ -98,7 +98,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Update guide_14_29d ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git commit -m "Update 14.gz ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
