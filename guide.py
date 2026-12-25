@@ -15,10 +15,6 @@ from requests.adapters import HTTPAdapter
 
 log = logging.getLogger(__name__)
 
-# Scraping of the individual sources (TV2 JSON API, Allente JSON API, DR massive API, SPORT LIVE).
-# This module only knows how to fetch ONE channel; scheduling, caching and
-# serving live in service.py / store.py / main.py.
-
 DEFAULT_MAX_DAYS = 25
 MAX_DAYS = DEFAULT_MAX_DAYS
 
@@ -31,7 +27,44 @@ _ALLENTE_CACHE_TTL_SEC = 1800
 _ALLENTE_CACHE_LOCK = threading.Lock()
 _ALLENTE_DATE_LOCKS = {}
 
-CHANNELS = [
+# =====================================================================
+# GRUPPE 1: 1-2 DAGE (opdateres dagligt / 2x i døgnet)
+# =====================================================================
+CHANNELS_1_2D = [
+    {
+        'type': 'dr',
+        'name': 'DR TVA Live',
+        'xmltv_id': 'TVA.dr.dk',
+        'dr_channel_id': '192099',
+        'logo_url': (
+            "https://prod95-static.dr-massive.com/api/shain/v1/dataservice/ResizeImage/$value"
+            "?Format='png'&Quality=75&EntityType='Item'&EntityId='192099'&Width=512&Height=512"
+            "&ImageId='16100144'&ResizeAction='fill'&HorizontalAlignment='center'&VerticalAlignment='top'"
+        ),
+    },
+]
+
+# =====================================================================
+# GRUPPE 2: 6-7 DAGE (opdateres hver 2.-3. dag)
+# =====================================================================
+CHANNELS_6_7D = [
+    {'type': 'allente', 'name': 'Viaplay Sport News', 'xmltv_id': 'ViaplaySportNews.dk', 'allente_id': '30057', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/30057.png'},
+    {'type': 'allente', 'name': 'Viasat Golf', 'xmltv_id': 'ViasatGolf.dk', 'allente_id': '50077', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/165.png'},
+    {'type': 'allente', 'name': 'SkyShowtime 1', 'xmltv_id': 'SkyShowtime1.dk', 'allente_id': '50133', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50133-1.png'},
+    {'type': 'allente', 'name': 'SkyShowtime 2', 'xmltv_id': 'SkyShowtime2.dk', 'allente_id': '50132', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50132-1.png'},
+    {'type': 'allente', 'name': 'V crime', 'xmltv_id': 'ViasatCrime.dk', 'allente_id': '50057', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50057-2.png'},
+    {'type': 'allente', 'name': 'V classics', 'xmltv_id': 'ViasatClassics.dk', 'allente_id': '50052', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50052-1.png'},
+    {'type': 'allente', 'name': 'HISTORY 2', 'xmltv_id': 'History2.dk', 'allente_id': '50008', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50008-3.png'},
+    {'type': 'allente', 'name': 'Love Nature', 'xmltv_id': 'LoveNature.dk', 'allente_id': '50142', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50142-1.png'},
+    {'type': 'allente', 'name': 'Nicktoons', 'xmltv_id': 'Nicktoons.dk', 'allente_id': '50085', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50085-2.png'},
+    {'type': 'tv2', 'name': 'BBC Earth', 'xmltv_id': 'BBCEarth.dk', 'api_id': '10061', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10061.png'},
+    {'type': 'tv2', 'name': 'Folketinget', 'xmltv_id': 'Folketinget.dk', 'api_id': '10341', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10341.png'},
+]
+
+# =====================================================================
+# GRUPPE 3: 14-29 DAGE (opdateres 1-2x om ugen)
+# =====================================================================
+CHANNELS_14_29D = [
     # -- DR & DANSKE HOVEDKANALER --
     {'type': 'tv2', 'name': 'DR1', 'xmltv_id': 'DR1.dk', 'api_id': '1', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/1.png'},
     {'type': 'tv2', 'name': 'DR2', 'xmltv_id': 'DR2.dk', 'api_id': '2', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2.png'},
@@ -45,7 +78,6 @@ CHANNELS = [
     {'type': 'tv2', 'name': 'TV2 Oiii', 'xmltv_id': 'TV2Oiii.dk', 'api_id': '2147483568', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2147483568.png'},
     {'type': 'tv2', 'name': 'TV2 Comedy', 'xmltv_id': 'TV2Comedy.dk', 'api_id': '2147483567', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2147483567.png'},
     {'type': 'tv2', 'name': 'DK4', 'xmltv_id': 'DK4.dk', 'api_id': '15', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/15.png'},
-    {'type': 'tv2', 'name': 'Folketinget', 'xmltv_id': 'Folketinget.dk', 'api_id': '10341', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10341.png'},
     {'type': 'tv2', 'name': 'Kanal Hovedstaden', 'xmltv_id': 'KanalHovedstaden.dk', 'api_id': '661', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/661.png'},
 
     # -- TV 2 REGIONER --
@@ -73,26 +105,20 @@ CHANNELS = [
     {'type': 'tv2', 'name': 'TV 2 Sport', 'xmltv_id': 'TV2Sport.dk', 'api_id': '77', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/77.png'},
     {'type': 'tv2', 'name': 'TV 2 Sport X', 'xmltv_id': 'TV2SportX.dk', 'api_id': '2147483561', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2147483561.png'},
     {'type': 'tv2', 'name': 'TV3 Sport', 'xmltv_id': 'TV3Sport.dk', 'api_id': '156', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/156.png'},
-    {'type': 'allente', 'name': 'Viaplay Sport News', 'xmltv_id': 'ViaplaySportNews.dk', 'allente_id': '30057', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/30057.png'},
     {'type': 'tv2', 'name': 'Eurosport 1', 'xmltv_id': 'Eurosport1.dk', 'api_id': '174', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/174.png'},
     {'type': 'tv2', 'name': 'Eurosport 2', 'xmltv_id': 'Eurosport2.dk', 'api_id': '37', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/37.png'},
     {'type': 'tv2', 'name': 'Viasat Ultra', 'xmltv_id': 'ViasatUltra.dk', 'api_id': '689', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/689.png'},
-    {'type': 'tv2', 'name': 'Viasat Golf', 'xmltv_id': 'ViasatGolf.dk', 'api_id': '165', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/165.png'},
     {'type': 'sportlive', 'name': 'SPORT LIVE', 'xmltv_id': 'SportLive.dk', 'logo_url': 'https://sportlivedk.github.io/programoversigt/logo.png'},
 
-    # -- FILM, SERIER & MUSIK (DANSK TEKST & BESKRIVELSE) --
-    {'type': 'allente', 'name': 'SkyShowtime 1', 'xmltv_id': 'SkyShowtime1.dk', 'allente_id': '50133', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50133-1.png'},
-    {'type': 'allente', 'name': 'SkyShowtime 2', 'xmltv_id': 'SkyShowtime2.dk', 'allente_id': '50132', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50132-1.png'},
+    # -- FILM, SERIER & MUSIK --
     {'type': 'tv2', 'name': 'Viasat Film Premiere', 'xmltv_id': 'ViasatFilmPremiere.dk', 'api_id': '9', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/9.png'},
     {'type': 'tv2', 'name': 'Viasat Film Action', 'xmltv_id': 'ViasatFilmAction.dk', 'api_id': '10', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10.png'},
     {'type': 'tv2', 'name': 'Viasat Film Hits', 'xmltv_id': 'ViasatFilmHits.dk', 'api_id': '11', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/11.png'},
     {'type': 'tv2', 'name': 'Viasat Film Family', 'xmltv_id': 'ViasatFilmFamily.dk', 'api_id': '12', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/12.png'},
     {'type': 'tv2', 'name': 'Viasat Series', 'xmltv_id': 'ViasatSeries.dk', 'api_id': '10070', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10070.png'},
-    {'type': 'allente', 'name': 'V crime', 'xmltv_id': 'ViasatCrime.dk', 'allente_id': '50057', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50057-2.png'},
-    {'type': 'allente', 'name': 'V classics', 'xmltv_id': 'ViasatClassics.dk', 'allente_id': '50052', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50052-1.png'},
     {'type': 'tv2', 'name': 'MTV', 'xmltv_id': 'MTV.dk', 'api_id': '71', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/71.png'},
 
-    # -- DOKUMENTAR, NATUR & LIVSSTIL (DANSK TEKST & BESKRIVELSE) --
+    # -- DOKUMENTAR, NATUR & LIVSSTIL --
     {'type': 'tv2', 'name': 'Discovery Channel', 'xmltv_id': 'DiscoveryChannel.dk', 'api_id': '70', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/70.png'},
     {'type': 'tv2', 'name': 'Investigation Discovery', 'xmltv_id': 'InvestigationDiscovery.dk', 'api_id': '15049', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/15049.png'},
     {'type': 'tv2', 'name': 'Discovery Science', 'xmltv_id': 'DiscoveryScience.dk', 'api_id': '117', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/117.png'},
@@ -101,19 +127,15 @@ CHANNELS = [
     {'type': 'tv2', 'name': 'National Geographic Channel', 'xmltv_id': 'NationalGeographic.dk', 'api_id': '94', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/94.png'},
     {'type': 'tv2', 'name': 'National Geographic Wild', 'xmltv_id': 'NatGeoWild.dk', 'api_id': '11572', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/11572.png'},
     {'type': 'tv2', 'name': 'BBC NORDIC', 'xmltv_id': 'BBCNordic.dk', 'api_id': '12396', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/12396.png'},
-    {'type': 'tv2', 'name': 'BBC Earth', 'xmltv_id': 'BBCEarth.dk', 'api_id': '10061', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10061.png'},
     {'type': 'tv2', 'name': 'History', 'xmltv_id': 'History.dk', 'api_id': '10159', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10159.png'},
-    {'type': 'allente', 'name': 'HISTORY 2', 'xmltv_id': 'History2.dk', 'allente_id': '50008', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50008-3.png'},
-    {'type': 'allente', 'name': 'Love Nature', 'xmltv_id': 'LoveNature.dk', 'allente_id': '50142', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50142-1.png'},
     {'type': 'tv2', 'name': 'Travel Channel', 'xmltv_id': 'TravelChannel.dk', 'api_id': '215', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/215.png'},
     {'type': 'tv2', 'name': 'Viasat History', 'xmltv_id': 'ViasatHistory.dk', 'api_id': '39', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/39.png'},
     {'type': 'tv2', 'name': 'Viasat Nature', 'xmltv_id': 'ViasatNature.dk', 'api_id': '20', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/20.png'},
     {'type': 'tv2', 'name': 'Viasat Explorer', 'xmltv_id': 'ViasatExplore.dk', 'api_id': '19', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/19.png'},
 
-    # -- BØRNEKANALER (DANSK TEKST & BESKRIVELSE) --
+    # -- BØRNEKANALER --
     {'type': 'tv2', 'name': 'Nickelodeon', 'xmltv_id': 'Nickelodeon.dk', 'api_id': '153', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/153.png'},
     {'type': 'tv2', 'name': 'Nickelodeon Junior', 'xmltv_id': 'NickelodeonJunior.dk', 'api_id': '10455', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10455.png'},
-    {'type': 'allente', 'name': 'Nicktoons', 'xmltv_id': 'Nicktoons.dk', 'allente_id': '50085', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50085-2.png'},
     {'type': 'tv2', 'name': 'Disney Channel Sca.', 'xmltv_id': 'DisneyChannel.dk', 'api_id': '14', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/14.png'},
     {'type': 'tv2', 'name': 'Cartoon Network', 'xmltv_id': 'CartoonNetwork.dk', 'api_id': '185', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/185.png'},
     {'type': 'tv2', 'name': 'Cartoonito', 'xmltv_id': 'Cartoonito.dk', 'api_id': '248', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/248.png'},
@@ -138,6 +160,15 @@ CHANNELS = [
     {'type': 'tv2', 'name': 'SUPERRTL', 'xmltv_id': 'SuperRTL.de', 'api_id': '240', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/240.png'},
     {'type': 'tv2', 'name': 'VOX', 'xmltv_id': 'VOX.de', 'api_id': '218', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/218.png'},
 ]
+
+CHANNEL_GROUPS = {
+    '1_2d': CHANNELS_1_2D,
+    '6_7d': CHANNELS_6_7D,
+    '14_29d': CHANNELS_14_29D,
+}
+
+# Combined list for backward compatibility
+CHANNELS = CHANNELS_1_2D + CHANNELS_6_7D + CHANNELS_14_29D
 
 
 def _get_copenhagen_tz():
@@ -210,7 +241,7 @@ def fetch_tv2_program_details(session, program_id, api_channel_id):
 
 def parse_and_fetch_tv2_programs(channel_config, max_days, session):
     """
-    Fetches schedules directly via the TV2 dayviews JSON API (up to ~24 days ahead)
+    Fetches schedules directly via the TV2 dayviews JSON API (up to ~25 days ahead)
     and enriches programs concurrently with Danish descriptions and images.
     """
     program_elements = []
@@ -238,7 +269,7 @@ def parse_and_fetch_tv2_programs(channel_config, max_days, session):
         if not programs:
             if day_offset >= 2:
                 consecutive_empty_days += 1
-                if consecutive_empty_days >= 2:
+                if consecutive_empty_days >= 5:
                     break
             continue
 
@@ -338,7 +369,7 @@ def parse_and_fetch_tv2_programs(channel_config, max_days, session):
 def _get_allente_day_channels(session, date_str):
     """
     Fetches and caches one day of Allente DK EPG data across all Allente channels
-    so fetching 8 Allente channels only performs 1 HTTP request per date.
+    so fetching all 9 Allente channels only performs 1 HTTP request per date.
     """
     now_mono = time.monotonic()
     with _ALLENTE_CACHE_LOCK:
@@ -454,7 +485,7 @@ def parse_and_fetch_allente_programs(channel_config, max_days, session):
 
 def parse_and_fetch_dr_programs(channel_config, max_days, session):
     """
-    Fetches schedules directly via the DR massive API (used for DR-exclusive streams like DR TVA Live).
+    Fetches schedules directly via the DR massive API (used for DR TVA Live).
     """
     program_elements = []
     cph_tz = _get_copenhagen_tz()
@@ -534,7 +565,7 @@ def parse_and_fetch_dr_programs(channel_config, max_days, session):
 
 def parse_and_fetch_sportlive_programs(channel_config, max_days, session):
     """
-    Fetches schedules directly from SPORT LIVE's public XML feed (up to ~25 days ahead).
+    Fetches schedules directly from SPORT LIVE's public XML feed (up to ~29 days ahead).
     """
     program_elements = []
     xmltv_channel_id = channel_config['xmltv_id']
@@ -646,9 +677,7 @@ def parse_and_fetch_sportlive_programs(channel_config, max_days, session):
 
 def fetch_channel(channel_config, max_days=DEFAULT_MAX_DAYS, retries=2):
     """
-    Fetch ONE channel and return its <programme> elements serialised as strings
-    (so they can be cached on disk). Raises if every attempt fails — the caller
-    decides what to do (keep last-good data).
+    Fetch ONE channel and return its <programme> elements serialised as strings.
     Routes by channel_config['type']: 'tv2', 'allente', 'sportlive', or 'dr'.
     """
     channel_type = channel_config.get('type')
@@ -681,15 +710,16 @@ def fetch_channel(channel_config, max_days=DEFAULT_MAX_DAYS, retries=2):
     raise last_error
 
 
-def build_xmltv(programmes_by_channel):
+def build_xmltv(programmes_by_channel, channels=None, generator_name='XMLTV-Extractor-DK-v3.1'):
     """
-    Build the complete XMLTV document (bytes) from {xmltv_id: [programme xml strings]}.
-    Every channel in CHANNELS is listed, even when it has no programmes.
+    Build the complete XMLTV document (bytes) for the given channels list
+    (defaults to all CHANNELS if omitted).
     """
+    target_channels = CHANNELS if channels is None else channels
     tv_element = ET.Element('tv')
-    tv_element.set('generator-info-name', 'XMLTV-Extractor-DK-v3.0')
+    tv_element.set('generator-info-name', generator_name)
 
-    for channel_config in CHANNELS:
+    for channel_config in target_channels:
         channel_element = ET.SubElement(tv_element, 'channel')
         channel_element.set('id', channel_config['xmltv_id'])
         display_name_element = ET.SubElement(channel_element, 'display-name')
@@ -697,7 +727,7 @@ def build_xmltv(programmes_by_channel):
         display_name_element.set('lang', 'da')
         ET.SubElement(channel_element, 'icon', src=channel_config['logo_url'])
 
-    for channel_config in CHANNELS:
+    for channel_config in target_channels:
         for xml_str in programmes_by_channel.get(channel_config['xmltv_id'], []):
             tv_element.append(ET.fromstring(xml_str))
 

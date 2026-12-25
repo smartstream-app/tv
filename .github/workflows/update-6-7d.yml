@@ -1,0 +1,103 @@
+name: Update EPG 6-7 dage (guide_6_7d)
+
+on:
+  schedule:
+    # Kører tirsdag, torsdag, lørdag og søndag kl. 03:00 UTC
+    - cron: '0 3 * * 0,2,4,6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: gh-pages-epg
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish-6-7d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore 6-7d fallback cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .epg_cache_6_7d
+          key: epg-cache-6-7d-${{ github.run_id }}
+          restore-keys: |
+            epg-cache-6-7d-
+
+      - name: Fetch existing gh-pages files
+        run: |
+          mkdir -p site
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site_prev
+            rm -rf site_prev/.git
+            cp -a site_prev/. site/
+            rm -rf site_prev
+          fi
+          rm -f site/guide.xml site/tva.xml site/status_guide.json site/status_tva.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate guide_6_7d.xml and guide_6_7d.xml.gz
+        run: |
+          python generate_epg.py \
+            --mode 6_7d \
+            --output site/guide_6_7d.xml \
+            --cache-dir .epg_cache_6_7d \
+            --report-json health_report.json \
+            --report-md health_report.md \
+            --workers 3
+          cp health_report.json site/status_6_7d.json
+          touch site/.nojekyll
+          cat health_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save 6-7d fallback cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .epg_cache_6_7d
+          key: epg-cache-6-7d-${{ github.run_id }}
+
+      - name: Publish site to gh-pages (single orphan commit)
+        run: |
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="da"><head><meta charset="utf-8"><title>XMLTV DK Feeds</title></head>
+          <body>
+            <h1>XMLTV DK (3-delt EPG)</h1>
+            <ul>
+              <li><strong>1–2 dage (1 kanal, opdateres 2x dagligt):</strong> <a href="guide_1_2d.xml.gz">guide_1_2d.xml.gz</a> · <a href="guide_1_2d.xml">guide_1_2d.xml</a> · <a href="status_1_2d.json">status</a></li>
+              <li><strong>6–7 dage (11 kanaler, opdateres hver 2. dag):</strong> <a href="guide_6_7d.xml.gz">guide_6_7d.xml.gz</a> · <a href="guide_6_7d.xml">guide_6_7d.xml</a> · <a href="status_6_7d.json">status</a></li>
+              <li><strong>14–29 dage (79 kanaler, opdateres 2x ugentligt):</strong> <a href="guide_14_29d.xml.gz">guide_14_29d.xml.gz</a> · <a href="guide_14_29d.xml">guide_14_29d.xml</a> · <a href="status_14_29d.json">status</a></li>
+            </ul>
+          </body></html>
+          EOF
+          cd site
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update guide_6_7d ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check channel health and send alert on failures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python notify_health.py health_report.json health_report.md
