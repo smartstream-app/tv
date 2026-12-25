@@ -1,0 +1,107 @@
+name: Update Main EPG (guide.xml)
+
+on:
+  schedule:
+    # Kører mandag, onsdag, fredag og søndag kl. 02:30 UTC, så 6-dages Allente-kanaler altid er friske
+    - cron: '30 2 * * 0,1,3,5'
+  workflow_dispatch:
+    inputs:
+      limit_channels:
+        description: 'Valgfrit: begræns antal kanaler til hurtig test (0 = alle 90 kanaler)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: gh-pages-epg
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore channel fallback cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .epg_cache
+          key: epg-cache-guide-${{ github.run_id }}
+          restore-keys: |
+            epg-cache-guide-
+
+      - name: Fetch existing gh-pages files (preserve tva.xml)
+        run: |
+          mkdir -p site
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site_prev
+            rm -rf site_prev/.git
+            cp -a site_prev/. site/
+            rm -rf site_prev
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate guide.xml
+        run: |
+          python generate_epg.py \
+            --mode guide \
+            --output site/guide.xml \
+            --cache-dir .epg_cache \
+            --report-json health_report.json \
+            --report-md health_report.md \
+            --workers 3 \
+            --limit-channels "${{ inputs.limit_channels || '0' }}"
+          cp health_report.json site/status_guide.json
+          touch site/.nojekyll
+          cat health_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save channel fallback cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .epg_cache
+          key: epg-cache-guide-${{ github.run_id }}
+
+      - name: Publish site to gh-pages (single orphan commit)
+        run: |
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="da"><head><meta charset="utf-8"><title>XMLTV DK Feeds</title></head>
+          <body>
+            <h1>XMLTV DK</h1>
+            <ul>
+              <li><a href="guide.xml">guide.xml</a> (90 danske kanaler, 6–25 dage) — <a href="status_guide.json">status_guide.json</a></li>
+              <li><a href="tva.xml">tva.xml</a> (DR TVA Live, daglig) — <a href="status_tva.json">status_tva.json</a></li>
+            </ul>
+          </body></html>
+          EOF
+          cd site
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update guide.xml ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check channel health and send alert on failures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python notify_health.py health_report.json health_report.md

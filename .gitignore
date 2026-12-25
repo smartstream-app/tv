@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.epg_cache/
+.epg_cache_tva/
+site/
+public/
+*.xml
+*.xml.tmp
+health_report.json
+health_report.md
