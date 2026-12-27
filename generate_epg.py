@@ -122,7 +122,7 @@ def _fetch_one(ch, cache_dir: Path, min_stop_ymd: str):
 
 def main():
     parser = argparse.ArgumentParser(description="Build tiered XMLTV (.xml + .xml.gz) files and health reports.")
-    parser.add_argument("--mode", choices=["1_2d", "6_7d", "14_29d"], required=True)
+    parser.add_argument("--mode", choices=["6_7d", "14_29d"], required=True)
     parser.add_argument("--output", required=True, help="Output .xml file path (.xml.gz is also written alongside it)")
     parser.add_argument("--cache-dir", default=".epg_cache", help="Directory for per-channel fallback cache")
     parser.add_argument("--report-json", default="health_report.json", help="Path to JSON health report")

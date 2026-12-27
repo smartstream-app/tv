@@ -29,29 +29,9 @@ _ALLENTE_CACHE_LOCK = threading.Lock()
 _ALLENTE_DATE_LOCKS = {}
 
 # =====================================================================
-# GRUPPE 1: 1-2 DAGE (opdateres dagligt / 2x i døgnet)
-# =====================================================================
-CHANNELS_1_2D = [
-    {
-        'type': 'dr',
-        'name': 'DR TVA Live',
-        'xmltv_id': 'TVA.dr.dk',
-        'dr_channel_id': 'ca6083dc-5c28-442a-b539-f5c0b3564a98',
-        'logo_url': (
-            "https://shain-api.drtv-platform.dr.dk/v1/dataservice/ResizeImage/$value"
-            "?ResizeAction=%27fill%27&HorizontalAlignment=%27center%27&VerticalAlignment=%27top%27"
-            "&Source=0&ImageId=%2701M0XGMAVT04R1KEYD87YRPQ1H%27"
-            "&entityId=%27ca6083dc-5c28-442a-b539-f5c0b3564a98%27&entityType=%27Item%27"
-            "&Width=512&Height=512"
-        ),
-    },
-]
-
-# =====================================================================
-# GRUPPE 2: 6-7 DAGE (opdateres hver 2.-3. dag)
+# GRUPPE 1: 3-7 DAGE (opdateres 4x om ugen -> 7.gz)
 # =====================================================================
 CHANNELS_6_7D = [
-    {'type': 'allente', 'name': 'Viaplay Sport News', 'xmltv_id': 'ViaplaySportNews.dk', 'allente_id': '30057', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/30057.png'},
     {'type': 'allente', 'name': 'Viasat Golf', 'xmltv_id': 'ViasatGolf.dk', 'allente_id': '50077', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/165.png'},
     {'type': 'allente', 'name': 'SkyShowtime 1', 'xmltv_id': 'SkyShowtime1.dk', 'allente_id': '50133', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50133-1.png'},
     {'type': 'allente', 'name': 'SkyShowtime 2', 'xmltv_id': 'SkyShowtime2.dk', 'allente_id': '50132', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/50132-1.png'},
@@ -65,13 +45,26 @@ CHANNELS_6_7D = [
 ]
 
 # =====================================================================
-# GRUPPE 3: 14-29 DAGE (opdateres 1-2x om ugen)
+# GRUPPE 2: 12-29 DAGE (opdateres 2x om ugen -> 14.gz)
 # =====================================================================
 CHANNELS_14_29D = [
     # -- DR & DANSKE HOVEDKANALER --
     {'type': 'dr', 'name': 'DR1', 'xmltv_id': 'DR1.dk', 'dr_channel_id': '4b2f55f1-0a85-469a-b751-81617f455938', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/1.png'},
     {'type': 'dr', 'name': 'DR2', 'xmltv_id': 'DR2.dk', 'dr_channel_id': '1d3b66b5-c688-4127-99d7-ab648bff6c85', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2.png'},
     {'type': 'dr', 'name': 'DR Ramasjang', 'xmltv_id': 'DRRamasjang.dk', 'dr_channel_id': '6bb0aa9b-4063-4bfd-88e8-643d3eba3617', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10153.png'},
+    {
+        'type': 'dr',
+        'name': 'DR TVA Live',
+        'xmltv_id': 'TVA.dr.dk',
+        'dr_channel_id': 'ca6083dc-5c28-442a-b539-f5c0b3564a98',
+        'logo_url': (
+            "https://shain-api.drtv-platform.dr.dk/v1/dataservice/ResizeImage/$value"
+            "?ResizeAction=%27fill%27&HorizontalAlignment=%27center%27&VerticalAlignment=%27top%27"
+            "&Source=0&ImageId=%2701M0XGMAVT04R1KEYD87YRPQ1H%27"
+            "&entityId=%27ca6083dc-5c28-442a-b539-f5c0b3564a98%27&entityType=%27Item%27"
+            "&Width=512&Height=512"
+        ),
+    },
     {'type': 'tv2', 'name': 'TV 2 Danmark', 'xmltv_id': 'TV2.dk', 'api_id': '3', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/3.png'},
     {'type': 'tv2', 'name': 'TV 2 News', 'xmltv_id': 'TV2News.dk', 'api_id': '133', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/133.png'},
     {'type': 'tv2', 'name': 'TV 2 Charlie', 'xmltv_id': 'TV2Charlie.dk', 'api_id': '31', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/31.png'},
@@ -108,6 +101,7 @@ CHANNELS_14_29D = [
     {'type': 'tv2', 'name': 'TV 2 Sport', 'xmltv_id': 'TV2Sport.dk', 'api_id': '77', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/77.png'},
     {'type': 'tv2', 'name': 'TV 2 Sport X', 'xmltv_id': 'TV2SportX.dk', 'api_id': '2147483561', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2147483561.png'},
     {'type': 'tv2', 'name': 'TV3 Sport', 'xmltv_id': 'TV3Sport.dk', 'api_id': '156', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/156.png'},
+    {'type': 'dr', 'name': 'Viaplay Sport News', 'xmltv_id': 'ViaplaySportNews.dk', 'dr_channel_id': '37ddb00e-85e8-4b96-ab32-3c0432613898', 'logo_url': 'https://allente-static-files.akamaized.net/channel_logos/prod/800/30057.png'},
     {'type': 'tv2', 'name': 'Eurosport 1', 'xmltv_id': 'Eurosport1.dk', 'api_id': '174', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/174.png'},
     {'type': 'tv2', 'name': 'Eurosport 2', 'xmltv_id': 'Eurosport2.dk', 'api_id': '37', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/37.png'},
     {'type': 'tv2', 'name': 'Viasat Ultra', 'xmltv_id': 'ViasatUltra.dk', 'api_id': '689', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/689.png'},
@@ -165,13 +159,12 @@ CHANNELS_14_29D = [
 ]
 
 CHANNEL_GROUPS = {
-    '1_2d': CHANNELS_1_2D,
     '6_7d': CHANNELS_6_7D,
     '14_29d': CHANNELS_14_29D,
 }
 
 # Combined list for backward compatibility
-CHANNELS = CHANNELS_1_2D + CHANNELS_6_7D + CHANNELS_14_29D
+CHANNELS = CHANNELS_6_7D + CHANNELS_14_29D
 
 
 def _get_copenhagen_tz():

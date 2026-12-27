@@ -49,7 +49,7 @@ jobs:
             cp -a site_prev/. site/
             rm -rf site_prev
           fi
-          rm -f site/guide*.xml* site/tva.xml* site/status_*.json
+          rm -f site/guide*.xml* site/tva.xml* site/status_*.json site/1.xml site/1.gz site/s1.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -81,9 +81,8 @@ jobs:
           <body>
             <h1>XMLTV DK</h1>
             <ul>
-              <li><strong>1–2 dage (1 kanal):</strong> <a href="1.gz">1.gz</a> · <a href="1.xml">1.xml</a> · <a href="s1.json">status</a></li>
-              <li><strong>6–7 dage (11 kanaler):</strong> <a href="7.gz">7.gz</a> · <a href="7.xml">7.xml</a> · <a href="s7.json">status</a></li>
-              <li><strong>14–29 dage (79 kanaler):</strong> <a href="14.gz">14.gz</a> · <a href="14.xml">14.xml</a> · <a href="s14.json">status</a></li>
+              <li><strong>3–7 dage (10 kanaler):</strong> <a href="7.gz">7.gz</a> · <a href="7.xml">7.xml</a> · <a href="s7.json">status</a></li>
+              <li><strong>12–29 dage (81 kanaler):</strong> <a href="14.gz">14.gz</a> · <a href="14.xml">14.xml</a> · <a href="s14.json">status</a></li>
             </ul>
           </body></html>
           EOF
