@@ -1,6 +1,6 @@
 # XMLTV DK (`smartstream-app/tv`)
 
-Automatisk generering af 91 danske TV-kanaler med dansk tekst og beskrivelse, opdelt i 2 feeds med korte URL'er:
+Automatisk generering af 92 danske TV-kanaler med dansk tekst og beskrivelse, opdelt i 2 feeds med korte URL'er:
 
 ## Korte links (GitHub Pages)
 
@@ -8,6 +8,6 @@ Automatisk generering af 91 danske TV-kanaler med dansk tekst og beskrivelse, op
 - **Pakket:** `https://smartstream-app.github.io/tv/7.gz`
 - **XML:** `https://smartstream-app.github.io/tv/7.xml`
 
-### 2. `12–29 dage` (81 kanaler: `DR1/2/Ramasjang/TVA Live`, `TV 2`, `TV3`, `Viaplay Sport News`, `Kanal 4/5`, `SPORT LIVE` m.fl. — opdateres 2x ugentligt)
+### 2. `12–29 dage` (82 kanaler: `DR1/2/Ramasjang/TVA Live`, `TV 2`, `TV3`, `Viaplay Sport News`, `TV 2 Norge`, `Kanal 4/5`, `SPORT LIVE` m.fl. — opdateres 2x ugentligt)
 - **Pakket:** `https://smartstream-app.github.io/tv/14.gz`
 - **XML:** `https://smartstream-app.github.io/tv/14.xml`

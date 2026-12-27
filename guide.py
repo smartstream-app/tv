@@ -140,6 +140,7 @@ CHANNELS_14_29D = [
     # -- NABOLANDSKANALER I DK MED DANSK PROGRAMTEKST & BESKRIVELSE --
     {'type': 'tv2', 'name': 'NRK1', 'xmltv_id': 'NRK1.no', 'api_id': '130', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/130.png'},
     {'type': 'tv2', 'name': 'NRK2', 'xmltv_id': 'NRK2.no', 'api_id': '129', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/129.png'},
+    {'type': 'dr', 'name': 'TV 2 Norge', 'xmltv_id': 'TV2Norge.no', 'dr_channel_id': '4e7465a3-f392-4271-9d42-14df587e0291', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/70.png'},
     {'type': 'tv2', 'name': 'TV 2 Zebra Norge', 'xmltv_id': 'TV2Zebra.no', 'api_id': '143', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/143.png'},
     {'type': 'tv2', 'name': 'TV3 Norge', 'xmltv_id': 'TV3.no', 'api_id': '24', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/24.png'},
     {'type': 'tv2', 'name': 'SVT1', 'xmltv_id': 'SVT1.se', 'api_id': '135', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/135.png'},
@@ -258,6 +259,15 @@ def parse_and_fetch_tv2_programs(channel_config, max_days, session):
         response = session.get(api_url, timeout=12)
         if response.status_code in (400, 404) and day_offset > 0:
             break
+        if response.status_code >= 500 and day_offset >= 2:
+            log.warning(
+                "TV2 API returned %d on %s (+%dd) for %s — skipping that date and keeping collected days",
+                response.status_code, date_str, day_offset, channel_config['name'],
+            )
+            consecutive_empty_days += 1
+            if consecutive_empty_days >= 3:
+                break
+            continue
         response.raise_for_status()
         data = response.json()
 
