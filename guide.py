@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import logging
 import os
+import re
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -35,11 +36,13 @@ CHANNELS_1_2D = [
         'type': 'dr',
         'name': 'DR TVA Live',
         'xmltv_id': 'TVA.dr.dk',
-        'dr_channel_id': '192099',
+        'dr_channel_id': 'ca6083dc-5c28-442a-b539-f5c0b3564a98',
         'logo_url': (
-            "https://prod95-static.dr-massive.com/api/shain/v1/dataservice/ResizeImage/$value"
-            "?Format='png'&Quality=75&EntityType='Item'&EntityId='192099'&Width=512&Height=512"
-            "&ImageId='16100144'&ResizeAction='fill'&HorizontalAlignment='center'&VerticalAlignment='top'"
+            "https://shain-api.drtv-platform.dr.dk/v1/dataservice/ResizeImage/$value"
+            "?ResizeAction=%27fill%27&HorizontalAlignment=%27center%27&VerticalAlignment=%27top%27"
+            "&Source=0&ImageId=%2701M0XGMAVT04R1KEYD87YRPQ1H%27"
+            "&entityId=%27ca6083dc-5c28-442a-b539-f5c0b3564a98%27&entityType=%27Item%27"
+            "&Width=512&Height=512"
         ),
     },
 ]
@@ -66,9 +69,9 @@ CHANNELS_6_7D = [
 # =====================================================================
 CHANNELS_14_29D = [
     # -- DR & DANSKE HOVEDKANALER --
-    {'type': 'tv2', 'name': 'DR1', 'xmltv_id': 'DR1.dk', 'api_id': '1', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/1.png'},
-    {'type': 'tv2', 'name': 'DR2', 'xmltv_id': 'DR2.dk', 'api_id': '2', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2.png'},
-    {'type': 'tv2', 'name': 'DR Ramasjang', 'xmltv_id': 'DRRamasjang.dk', 'api_id': '10153', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10153.png'},
+    {'type': 'dr', 'name': 'DR1', 'xmltv_id': 'DR1.dk', 'dr_channel_id': '4b2f55f1-0a85-469a-b751-81617f455938', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/1.png'},
+    {'type': 'dr', 'name': 'DR2', 'xmltv_id': 'DR2.dk', 'dr_channel_id': '1d3b66b5-c688-4127-99d7-ab648bff6c85', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/2.png'},
+    {'type': 'dr', 'name': 'DR Ramasjang', 'xmltv_id': 'DRRamasjang.dk', 'dr_channel_id': '6bb0aa9b-4063-4bfd-88e8-643d3eba3617', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/10153.png'},
     {'type': 'tv2', 'name': 'TV 2 Danmark', 'xmltv_id': 'TV2.dk', 'api_id': '3', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/3.png'},
     {'type': 'tv2', 'name': 'TV 2 News', 'xmltv_id': 'TV2News.dk', 'api_id': '133', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/133.png'},
     {'type': 'tv2', 'name': 'TV 2 Charlie', 'xmltv_id': 'TV2Charlie.dk', 'api_id': '31', 'logo_url': 'https://epg-channel-logos.tv2a.dk/logo/31.png'},
@@ -483,21 +486,29 @@ def parse_and_fetch_allente_programs(channel_config, max_days, session):
     return program_elements
 
 
+_DR_EXPIRY_SUFFIX_RE = re.compile(r"\s*Udløber:\s*\d{1,2}\.\s*\w+\.?\s*\d{4}\s*$", re.IGNORECASE)
+
+
 def parse_and_fetch_dr_programs(channel_config, max_days, session):
     """
-    Fetches schedules directly via the DR massive API (used for DR TVA Live).
+    Fetches schedules directly via DR's drtv-platform API (up to ~21 days ahead)
+    for DR1, DR2, DR Ramasjang, and DR TVA Live.
     """
     program_elements = []
     cph_tz = _get_copenhagen_tz()
-    base_date = datetime.now(timezone.utc).date()
+    base_date = datetime.now(cph_tz).date()
     seen_keys = set()
-    channel_id = channel_config.get('dr_channel_id', '192099')
-    target_days = _resolve_target_days(max_days, source_cap=7)
+    channel_id = channel_config.get('dr_channel_id', 'ca6083dc-5c28-442a-b539-f5c0b3564a98')
+    target_days = _resolve_target_days(max_days, source_cap=DEFAULT_MAX_DAYS)
+    consecutive_empty_days = 0
 
     for day_offset in range(target_days):
         target_date = base_date + timedelta(days=day_offset)
         date_str = target_date.strftime('%Y-%m-%d')
-        api_url = f"https://prod95.dr-massive.com/api/schedules?channels={channel_id}&date={date_str}&hour=0&duration=24&lang=da"
+        api_url = (
+            f"https://api.drtv-platform.dr.dk/api/schedules"
+            f"?channels={channel_id}&date={date_str}&hour=0&duration=24&lang=da"
+        )
 
         headers = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json', 'Origin': 'https://www.dr.dk'}
         response = session.get(api_url, headers=headers, timeout=15)
@@ -511,17 +522,22 @@ def parse_and_fetch_dr_programs(channel_config, max_days, session):
         schedules = data[0].get('schedules', []) if (data and isinstance(data, list)) else []
         if not schedules:
             if day_offset >= 1:
-                break
+                consecutive_empty_days += 1
+                if consecutive_empty_days >= 2:
+                    break
             continue
 
+        consecutive_empty_days = 0
         for item in schedules:
-            item_info = item.get('item', {})
+            item_info = item.get('item') or {}
             start_raw, end_raw = item.get('startDate'), item.get('endDate')
             if not start_raw or not end_raw:
                 continue
 
             prog_start = parse_iso_datetime(start_raw).astimezone(cph_tz)
             prog_end = parse_iso_datetime(end_raw).astimezone(cph_tz)
+            if prog_end <= prog_start:
+                continue
             start_xml = format_time_for_xmltv(prog_start)
             stop_xml = format_time_for_xmltv(prog_end)
 
@@ -536,29 +552,46 @@ def parse_and_fetch_dr_programs(channel_config, max_days, session):
                 "channel": channel_config['xmltv_id']
             })
 
-            title = item_info.get('title') or item.get('title') or "Program"
+            title = (item_info.get('title') or item.get('title') or "Program").strip()
             ET.SubElement(programme, "title", lang="da").text = title
 
-            sub_title = item_info.get('episodeTitle') or item_info.get('subTitle')
+            sub_title = (
+                item_info.get('contextualTitle')
+                or item_info.get('episodeTitle')
+                or item_info.get('subTitle')
+                or ''
+            ).strip()
             if sub_title and sub_title != title:
                 ET.SubElement(programme, "sub-title", lang="da").text = sub_title
 
-            desc = item_info.get('shortDescription') or item_info.get('description')
+            raw_desc = (item_info.get('description') or item_info.get('shortDescription') or '').strip()
+            desc = _DR_EXPIRY_SUFFIX_RE.sub("", raw_desc).strip()
             if desc:
                 ET.SubElement(programme, "desc", lang="da").text = desc
 
-            for cat in _dedupe_strings(item_info.get('categories') or []):
+            for cat in _dedupe_strings(item_info.get('genres') or item_info.get('categories') or []):
                 ET.SubElement(programme, "category", lang="da").text = cat
 
+            season_num = item_info.get('seasonNumber')
+            episode_num = item_info.get('episodeNumber')
+            if isinstance(episode_num, int) and episode_num > 0:
+                s_part = str(season_num - 1) if (isinstance(season_num, int) and 0 < season_num < 1900) else ""
+                ET.SubElement(programme, "episode-num", system="xmltv_ns").text = f"{s_part}.{episode_num - 1}."
+
             images = item_info.get('images') or {}
-            img_url = images.get('tile') or images.get('wallpaper')
+            img_url = images.get('wallpaper') or images.get('tile') or images.get('poster')
             if img_url:
                 ET.SubElement(programme, "icon", src=img_url)
+
+            if item.get('live'):
+                ET.SubElement(programme, "live")
+            elif item.get('repeat'):
+                ET.SubElement(programme, "previously-shown")
 
             program_elements.append(programme)
 
     if not program_elements:
-        raise Exception("Found no programs via DR API.")
+        raise Exception(f"Found no programs via DR API for {channel_config['name']}.")
 
     return program_elements
 
