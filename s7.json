@@ -1,0 +1,14 @@
+{
+  "mode": "6_7d",
+  "generated_utc": "2027-01-02T09:59:10Z",
+  "duration_sec": 19.65,
+  "output_file": "site/7.xml",
+  "output_bytes": 929133,
+  "output_gzip_file": "site/7.gz",
+  "output_gzip_bytes": 112383,
+  "total_channels": 10,
+  "ok_channels": 10,
+  "failed_channels_count": 0,
+  "total_programmes": 1634,
+  "failed_channels": []
+}

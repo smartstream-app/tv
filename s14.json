@@ -1,0 +1,14 @@
+{
+  "mode": "14_29d",
+  "generated_utc": "2026-12-31T09:47:01Z",
+  "duration_sec": 300.68,
+  "output_file": "site/14.xml",
+  "output_bytes": 23369928,
+  "output_gzip_file": "site/14.gz",
+  "output_gzip_bytes": 3606500,
+  "total_channels": 82,
+  "ok_channels": 82,
+  "failed_channels_count": 0,
+  "total_programmes": 40579,
+  "failed_channels": []
+}
